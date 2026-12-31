@@ -26,6 +26,7 @@ function load(n) {
   return cache.get(n);
 }
 const loadAll = l => Promise.all(l.map(load));
+const preload = () => { const q = [...new Set(S.flatMap(s => s.need))]; for (let i = 0; i < 3; i++) (async () => { while (q.length) await load(q.shift()).catch(() => {}); })(); };   // the rest of the film, in order, while she watches
 
 /* ---------- sound ---------- */
 let AC, noise, soundOn = true, want = null; const tune = {};
@@ -122,7 +123,7 @@ const script = () => [
   { id: 'gate', full: 1, need: [], say: `For ${C.her}. ${C.gate.line}`, make() {
     const e = h('div', 'velvet gate', `<svg class="cord" preserveAspectRatio="none" viewBox="0 0 100 100"><path vector-effect="non-scaling-stroke" pathLength="1" d="M50 -2V102"/><path vector-effect="non-scaling-stroke" pathLength="1" d="M-2 36H102"/></svg><div class="tagwrap"><div class="tag"><p>${C.gate.small}</p><h1>${C.her}</h1><p>${C.gate.line}</p></div></div>
 <svg class="bow" viewBox="0 0 300 200"><path pathLength="1" d="M150 100C118 60 62 34 46 62S96 116 150 100"/><path pathLength="1" d="M150 100C182 60 238 34 254 62S204 116 150 100"/><path pathLength="1" d="M150 100C132 128 122 152 92 176"/><path pathLength="1" d="M150 100C166 130 182 150 206 184"/><circle cx="150" cy="100" r="9" fill="#f3e3c1"/></svg><button class="cta">${C.gate.button}</button>`);
-    const b = e.querySelector('button'), ready = () => { b.disabled = true; b.textContent = 'One second…'; loadAll(['groove', 'letter', 'wall', 'p5004']).then(() => { b.disabled = false; b.textContent = C.gate.button; b.onclick = open; }, () => { b.disabled = false; b.textContent = 'Try again'; b.onclick = ready; }); }; if (!RM) e.querySelector('.tag').animate([{ transform: 'rotate(-1.6deg)' }, { transform: 'rotate(1.6deg)' }], { duration: 2600, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+    const b = e.querySelector('button'), ready = () => { b.disabled = true; b.textContent = 'One second…'; loadAll(['groove', 'letter', 'wall', 'p5004']).then(() => { b.disabled = false; b.textContent = C.gate.button; b.onclick = open; preload(); }, () => { b.disabled = false; b.textContent = 'Try again'; b.onclick = ready; }); }; if (!RM) e.querySelector('.tag').animate([{ transform: 'rotate(-1.6deg)' }, { transform: 'rotate(1.6deg)' }], { duration: 2600, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
     const open = async () => {
       if (b.disabled) return; b.disabled = true; unlock(); music('groove'); sfx.whoosh(); b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' });
       e.querySelectorAll('.bow path').forEach((p, i) => { p.style.strokeDasharray = '1 1.1'; p.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: i < 2 ? -1 : 1 }], { duration: 520, delay: i * 50, easing: 'ease-in', fill: 'both' }); }); e.querySelector('.bow circle').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay: 450, fill: 'both' });
