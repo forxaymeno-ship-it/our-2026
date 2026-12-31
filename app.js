@@ -279,6 +279,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) for (
   const lock = m => { const l = h('div', 'lock velvet', `<h1>This one’s private</h1><p>${m}</p>`); document.body.append(l); nav.classList.add('off'); };
   nav.classList.add('off'); if (!k) return lock('Open it with the full link you were sent.');
   try { KEY = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']); const d = JSON.parse(new TextDecoder().decode(await bin('index.bin'))); F = d.files; C = d.content; } catch (e) { console.error(e); return lock(/HTTP|fetch|network/i.test(e.message) ? 'The connection dropped. Refresh to try again.' : 'That link looks incomplete. Copy the whole thing and try again.'); }
-  try { localStorage.k27 = k; } catch { } document.title = 'For ' + C.her; S = script(); dots.innerHTML = S.slice(1).map(() => '<i></i>').join(''); for (const f of ['600 24px Caveat', '88px "New Rocker"', '700 20px "Spectral SC"', '500 14px Spectral']) document.fonts.load(f).catch(() => {}); go(0);
+  try { localStorage.k27 = k; } catch { } document.title = 'For ' + C.her; S = script(); dots.innerHTML = S.slice(1).map(() => '<i></i>').join(''); for (const f of ['600 24px Caveat', '88px "New Rocker"', '700 20px "Alegreya SC"', '500 14px Alegreya']) document.fonts.load(f).catch(() => {}); go(0);
 })();
 if (location.hostname === 'localhost') window.__go = i => { unlock(); return go(i); };
