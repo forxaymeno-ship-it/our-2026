@@ -16,19 +16,24 @@ const slab = (cls, n, gap) => range(n).map(i => `<i class="${cls}" style="transf
 const layers = el => { const l = [...el.querySelectorAll('i')]; return { set textContent(v) { for (const i of l) i.textContent = v; } }; };
 
 /* ---------- the gold card ---------- */
-export function gold(C, U, X) {
-  const d = C.days, e = X.h('div', 'k3'), facets = range(26).map(i => { const a = i * 6.2832 / 26, b = a + .12 + (i * 7 % 5) * .03, R = 420; return `<path d="M155 208L${155 + R * Math.cos(a)} ${208 + R * Math.sin(a)}L${155 + R * Math.cos(b)} ${208 + R * Math.sin(b)}Z" fill="${i % 3 ? '#fff6cf' : '#8a5a12'}" opacity="${i % 3 ? .2 : .13}"/>`; }).join('');
-  e.innerHTML = `<div class="tl gold"><b class="drop"></b>${slab('gx', 9, 1.7)}<div class="gf"><svg viewBox="0 0 310 500" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3bf"/><stop offset=".26" stop-color="#e9bf55"/><stop offset=".48" stop-color="#fbe9a6"/><stop offset=".7" stop-color="#c98f2a"/><stop offset="1" stop-color="#f6da83"/></linearGradient><radialGradient id="g2" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fffbe6"/><stop offset=".6" stop-color="#ffe9a0" stop-opacity=".35"/><stop offset="1" stop-color="#8a5a12" stop-opacity=".35"/></radialGradient></defs><rect width="310" height="500" fill="url(#g1)"/>${facets}<rect width="310" height="500" fill="url(#g2)"/>${range(9).map(i => `<path d="M${-20 + i * 9} 345L155 ${455 + i * 7}L${330 - i * 9} 345" fill="none" stroke="#7a4d0c" stroke-width="1" opacity="${.32 - i * .03}"/>`).join('')}</svg><span class="gl"></span><span class="shine"></span></div>
-<img class="gc" src="${U.couple}" alt="${C.her} and ${C.him} with roses"><div class="gr">${deep('0', 'g279')}<b>${d.unit}</b><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${HEART}"/></svg></div><p class="gk">${d.top}<small>${d.label}</small></p>
-<div class="gn"><h2>${C.her} &amp; ${C.him}</h2><div class="gs">${d.stats.map(s => `<span><b>${s[0]}</b>${s[1]}</span>`).join('')}</div><p>${d.from} to ${d.to}</p></div></div>`;
-  tilt(e, e.firstChild, X); return { e, num: layers(e.querySelector('.g279')) };
+const TICKET = 'M22 2H288A20 20 0 0 0 308 22V356A14 14 0 0 0 308 384V478A20 20 0 0 0 288 498H22A20 20 0 0 0 2 478V384A14 14 0 0 0 2 356V22A20 20 0 0 0 22 2Z';
+const FOIL = (() => {                                                  // cut-metal facets, always the same ones
+  let r = 11; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, W = 5, H = 8, P = range(H + 1).map(y => range(W + 1).map(x => [x * 62 + (x % W ? (rnd() - .5) * 46 : 0), y * 62.5 + (y % H ? (rnd() - .5) * 46 : 0)])), out = [];
+  for (const y of range(H)) for (const x of range(W)) { const [a, b, c, d] = [P[y][x], P[y][x + 1], P[y + 1][x + 1], P[y + 1][x]]; for (const t of (x + y) % 2 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) { const v = rnd(); out.push(`<path d="M${t.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L')}Z" fill="${v > .5 ? '#fff3ae' : '#7a4a06'}" opacity="${(v > .5 ? (v - .5) * .84 : (.5 - v) * .56).toFixed(2)}"/>`); } }
+  return out.join('');
+})();
+export function gold(C, X) {
+  const d = C.days, e = X.h('div', 'k3');
+  e.innerHTML = `<div class="tl goldk"><b class="drop"></b>${slab('gx', 9, 1.7)}<div class="gf"><svg viewBox="0 0 310 500" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd84f"/><stop offset=".2" stop-color="#e09c12"/><stop offset=".42" stop-color="#ffd447"/><stop offset=".62" stop-color="#cc8406"/><stop offset=".82" stop-color="#ffcf42"/><stop offset="1" stop-color="#b06c04"/></linearGradient></defs><rect width="310" height="500" fill="url(#g1)"/>${FOIL}<path d="${TICKET}" transform="translate(9.3 9) scale(.94 .964)" fill="none" stroke="#7a4a06" stroke-width="1.6" opacity=".55"/><path d="${TICKET}" transform="translate(10.4 10.4) scale(.94 .964)" fill="none" stroke="#fffbe0" stroke-width="1.2" opacity=".8"/></svg><i class="grain"></i><i class="spec"></i><i class="shine"></i></div><svg class="fe ge" viewBox="0 0 310 500" aria-hidden="true"><path d="${TICKET}"/></svg>
+<p class="kick">${d.top}</p>${deep('0', 'gnum', 11)}<p class="lab glab">${d.label}</p><p class="gdt">${d.from}<br>to ${d.to}</p><i class="perf"></i></div>`;
+  tilt(e, e.firstChild, X); return { e, card: e.firstChild, num: layers(e.querySelector('.gnum')) };
 }
 
 /* ---------- the food card ---------- */
 const PLATES = [[-1.2, 10, 8.5, 52], [7.2, 9.8, 6.5, 24], [12.8, 10.1, 8, 74], [1.7, 17.2, 6.9, 86], [8.5, 16, 7.5, 46], [15.1, 17.5, 5.7, 30]];
 export function food(C, U, X) {
   const d = C.food, e = X.h('div', 'k3');
-  e.innerHTML = `<div class="tl foodk"><b class="drop"></b>${slab('fx', 7, 1.8)}<div class="ff"></div><svg class="fe" viewBox="0 0 310 500" aria-hidden="true"><path d="M22 2H288A20 20 0 0 0 308 22V356A14 14 0 0 0 308 384V478A20 20 0 0 0 288 498H22A20 20 0 0 0 2 478V384A14 14 0 0 0 2 356V22A20 20 0 0 0 22 2Z"/></svg><p class="kick">${d.top}</p>${deep(d.big, 'fword', 10)}
+  e.innerHTML = `<div class="tl foodk"><b class="drop"></b>${slab('fx', 7, 1.8)}<div class="ff"></div><svg class="fe" viewBox="0 0 310 500" aria-hidden="true"><path d="${TICKET}"/></svg><p class="kick">${d.top}</p>${deep(d.big, 'fword', 10)}
 ${d.plates.map((n, i) => { const [x, y, s, z] = PLATES[i]; return `<button class="plate" aria-label="Spin the plate" style="left:${x}em;top:${y}em;width:${s}em;height:${s}em;transform:translateZ(${z}px)"><span class="bob" style="animation-delay:${-i * .9}s"><i style="transform:translateZ(-5px)"></i><i style="transform:translateZ(-2.5px)"></i><span class="dish"><img src="${U[n]}" alt=""></span></span></button>`; }).join('')}
 <div class="flow">${deep('0', 'fnum')}<p class="lab">${d.label}</p></div></div>`;
   e.querySelectorAll('.plate').forEach(p => p.onclick = () => { X.sfx.tick(); X.sfx.whoosh(); p.firstChild.animate([{ transform: 'none' }, { transform: 'translateZ(70px) rotateY(200deg) scale(1.12)', offset: .5 }, { transform: 'rotateY(360deg)' }], { duration: X.RM ? 1 : 900, easing: 'cubic-bezier(.3,.7,.3,1)' }); });

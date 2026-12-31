@@ -136,8 +136,8 @@ const script = () => [
   { id: 'title', col: ['#ffd79a', '#e0364f', '#3a0820'], need: ['p5004'], nextLabel: C.title.button, say: `${C.her} and ${C.him} in 2026, the director’s cut`, drop: 1, make() {
     const e = h('div'); e.append(ph('p5004', '50% 42%'), h('div', 'shade'), h('div', 'slate', C.title.top), h('div', 'name', `<b class="big" style="font-size:6.1em;color:#ffe2a6;margin-bottom:.02em">${C.title.year}</b>`)); over.append(ribbon(C.title.ribbon, 61, 1.1)); return e;
   } },
-  { id: 'days', free: 1, col: ['#fff2c4', '#b57a1e', '#1c0d05'], need: ['couple'], hint: C.days.hint, say: `${C.days.top}. ${C.days.n} ${C.days.unit} ${C.days.label}`, make() {
-    const g = gold(C, U, kit()); this.go = () => count(g.num, C.days.n); return g.e;
+  { id: 'days', free: 1, col: ['#bfe3ff', '#2a62e0', '#0b1440'], need: ['wall'], hint: C.days.hint, say: `${C.days.top}. ${C.days.n} ${C.days.label}`, make() {
+    const g = gold(C, kit()), n = Object.keys(C.sizes).length; g.card.append(h('div', 'gfilm', `<div class="strip">${[...Array(28)].map((_, i) => `<i style="${sprite((i % 14) * 5 % n)}"></i>`).join('')}</div>`), ribbon(C.days.ribbon, 63, 1.5)); this.go = () => count(g.num, C.days.n); return g.e;
   } },
   { id: 'opening', col: ['#fff1cf', '#d98b3a', '#2b1420'], need: C.opening.takes.map(t => t.img), hint: C.opening.hint, say: C.opening.title, make() {
     const e = h('div'); let i = 0; const o = C.opening;
