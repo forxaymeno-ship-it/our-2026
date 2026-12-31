@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>For you</title>
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2a0616">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:title" content="For you">
+<meta property="og:description" content="Something with your name on it. Best with sound.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23a3152f' d='M16 28C5 20 2 14 4 9c2-5 9-5 12 0 3-5 10-5 12 0 2 5-1 11-12 19z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa&family=Caveat:wght@500;600&family=Courier+Prime:ital,wght@0,400;0,700;1,700&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="rays" aria-hidden="true"></canvas>
+<header id="top"><div id="dots" aria-hidden="true"></div><button id="snd" aria-label="Turn sound off" aria-pressed="true"></button></header>
+<main id="stage"><div id="persp"><div id="card"><div id="face"></div><svg id="edge" viewBox="0 0 310 500" aria-hidden="true"><path d="M22 2H288A20 20 0 0 0 308 22V356A14 14 0 0 0 308 384V478A20 20 0 0 0 288 498H22A20 20 0 0 0 2 478V384A14 14 0 0 0 2 356V22A20 20 0 0 0 22 2Z"/></svg><div id="over"></div></div></div><p id="hint"></p></main>
+<nav id="nav"><button id="prev">Back</button><button id="next">Next</button></nav>
+<div id="boot" class="velvet"></div>
+<section id="full"></section>
+<div id="pop" hidden></div>
+<div id="turn" class="velvet">Turn your phone upright</div>
+<p id="live" class="sr" aria-live="polite"></p>
+<noscript>This little film needs JavaScript switched on.</noscript>
+<script src="app.js" type="module"></script>
+</body>
+</html>
