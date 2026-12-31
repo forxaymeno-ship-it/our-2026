@@ -21,6 +21,9 @@ img,video{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-dra
 #card{position:relative;width:100%;height:100%;font-size:calc(var(--cw)/20);transform-style:preserve-3d;will-change:transform}
 #face{position:absolute;inset:0;overflow:hidden;background:var(--velvet);-webkit-mask:var(--tk) center/100% 100% no-repeat;mask:var(--tk) center/100% 100% no-repeat}
 #face>*{position:absolute;inset:0}
+.reel{display:block;position:absolute;inset:0;width:100%;height:100%}
+#face.raw{-webkit-mask:none;mask:none;background:none}.raw .ph{background:none}
+.raw .f{background:none;isolation:isolate}.raw .f::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bg);-webkit-mask:var(--tk) center/100% 100% no-repeat;mask:var(--tk) center/100% 100% no-repeat}
 #edge{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #edge path{fill:none;stroke:var(--gold);stroke-width:3;filter:drop-shadow(0 0 5px #ffd99299)}
 #over{position:absolute;inset:0;pointer-events:none}
@@ -160,7 +163,7 @@ background-image:radial-gradient(#f7ecd6 32%,#0000 36%),radial-gradient(#f7ecd6 
 .em{left:0;width:100%;top:7em;overflow:visible}
 .emt{font:400 88px "New Rocker",serif}
 .esub{left:0;right:0;bottom:3.1em;text-align:center;font-weight:700;font-size:1.05em;letter-spacing:.02em;color:#e4e6ec;transform:translateZ(30px)}
-.fbk{transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#000;-webkit-mask:var(--tk) center/100% 100% no-repeat;mask:var(--tk) center/100% 100% no-repeat}
+.fbk{transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;}
 .fv{position:absolute;inset:0}
 /* the duel */
 .duel{--yw:min(84vw,calc((100svh - 206px)*.612),390px)}
