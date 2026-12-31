@@ -107,7 +107,7 @@ background-image:radial-gradient(#f7ecd6 32%,#0000 36%),radial-gradient(#f7ecd6 
 [aria-pressed=true].play .eq i{animation:eq .5s infinite alternate ease-in-out}
 .eq i:nth-child(2){animation-delay:-.2s!important}.eq i:nth-child(3){animation-delay:-.35s!important}
 @keyframes eq{to{height:100%}}
-.playbig{position:absolute;inset:0;margin:auto;width:4.4em;height:4.4em;border-radius:50%;background:var(--cream);display:grid;place-items:center;box-shadow:0 .3em 1.2em #000a}
+.playbig{position:absolute;z-index:4;inset:0;margin:auto;width:4.4em;height:4.4em;border-radius:50%;background:var(--cream);display:grid;place-items:center;box-shadow:0 .3em 1.2em #000a}
 .playbig svg{width:1.7em;margin-left:.25em;fill:var(--ink)}
 .clap{position:absolute;left:1.8em;right:1.8em;bottom:1.7em;height:8.2em;background:#17171a;border-radius:.4em;color:#fff;text-align:left;padding:2.6em .8em .5em;font-size:.95em;line-height:1.35;box-shadow:0 .5em 1.5em #0008}
 .clap .bar{position:absolute;left:0;right:0;top:0;height:1.9em;background:repeating-linear-gradient(115deg,#fff 0 1.4em,#17171a 1.4em 2.8em);border-radius:.4em .4em 0 0}
