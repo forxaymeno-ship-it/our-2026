@@ -1,8 +1,9 @@
 import { writeLetter } from './pen.js';
+import { gold, food, emblem, duel, tilt } from './cards.js';
 
 const $ = s => document.querySelector(s);
 const h = (t, c, html) => { const e = document.createElement(t); if (c) e.className = c; if (html != null) e.innerHTML = html; return e; };
-const card = $('#card'), face = $('#face'), over = $('#over'), full = $('#full'), hint = $('#hint'), nav = $('#nav'), next = $('#next'), prev = $('#prev'), pop = $('#pop'), live = $('#live');
+const card = $('#card'), face = $('#face'), over = $('#over'), full = $('#full'), hint = $('#hint'), nav = $('#nav'), next = $('#next'), prev = $('#prev'), bk = $('#bk'), pop = $('#pop'), live = $('#live');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const anim = (el, kf, o) => { const a = el.animate(kf, { fill: 'both', ...o }); return Promise.race([a.finished.catch(() => {}), sleep((o.duration || 0) + (o.delay || 0) + 120)]).then(() => a); };
@@ -55,7 +56,7 @@ function tone(f0, f1, dur, g, type = 'sine', wait = 0) {
 }
 const sfx = {
   whoosh: () => hiss(.42, 300, 2600, .16), tick: () => tone(900, 600, .06, .06, 'triangle'), snap: () => { hiss(.09, 2600, 900, .5); tone(260, 90, .1, .3, 'square'); }, shutter: () => { hiss(.05, 4200, 3000, .35); setTimeout(() => hiss(.06, 3000, 2000, .3), 70); },
-  crack: () => { hiss(.12, 1800, 500, .6, .7); tone(150, 50, .16, .35); }, chime: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, f, .9, .09, 'sine', i * .09)), boom: () => { hiss(.9, 900, 90, .22, .5, 'lowpass'); tone(90, 38, .5, .22); },
+  crack: () => { hiss(.12, 1800, 500, .6, .7); tone(150, 50, .16, .35); }, rise: () => { hiss(1.9, 180, 5200, .3, .8); tone(70, 420, 1.9, .16, 'sawtooth'); }, chime: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, f, .9, .09, 'sine', i * .09)), boom: () => { hiss(.9, 900, 90, .22, .5, 'lowpass'); tone(90, 38, .5, .22); },
   pen: v => { if (Math.random() < .5) hiss(.05 + Math.random() * .05, 3200 + Math.random() * 1500, 2600, .012 + v * .02, 2); }
 };
 const ICON = { on: '<svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>', off: '<svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12M3 3l18 18"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>', play: '<svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg>', phone: '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.500a1 1 0 011 1 11.400 11.400 0 00.6 3.600 1 1 0 01-.25 1z"/></svg>' };
@@ -118,7 +119,8 @@ function stack(items, make, tap) {
 const poly = (n, cap, note) => `<div class="side"><img src="${U[n]}" alt=""><div class="cap"><b>${cap}</b><span>${note}</span></div></div>`;
 
 /* ---------- the film ---------- */
-let S;
+let S, opened = false;                                                 // opened: she has read the letter, so going back shows it finished
+const kit = () => ({ h, RM, sfx, sleep, anim, after, loop, life, live, rays });
 const script = () => [
   { id: 'gate', full: 1, need: [], say: `For ${C.her}. ${C.gate.line}`, make() {
     const e = h('div', 'velvet gate', `<svg class="cord" preserveAspectRatio="none" viewBox="0 0 100 100"><path vector-effect="non-scaling-stroke" pathLength="1" d="M50 -2V102"/><path vector-effect="non-scaling-stroke" pathLength="1" d="M-2 36H102"/></svg><div class="tagwrap"><div class="tag"><p>${C.gate.small}</p><h1>${C.her}</h1><p>${C.gate.line}</p></div></div>
@@ -134,29 +136,28 @@ const script = () => [
   { id: 'title', col: ['#ffd79a', '#e0364f', '#3a0820'], need: ['p5004'], nextLabel: C.title.button, say: `${C.her} and ${C.him} in 2026, the director’s cut`, drop: 1, make() {
     const e = h('div'); e.append(ph('p5004', '50% 42%'), h('div', 'shade'), h('div', 'slate', C.title.top), h('div', 'name', `<b class="big" style="font-size:6.1em;color:#ffe2a6;margin-bottom:.02em">${C.title.year}</b>`)); over.append(ribbon(C.title.ribbon, 61, 1.1)); return e;
   } },
-  { id: 'days', col: ['#bfe3ff', '#2a62e0', '#0b1440'], need: ['wall'], say: `${C.days.n} ${C.days.label}`, make() {
-    const d = C.days, e = F_('#f4b81f', '#3a0d1c', `<p class="kick up">${d.top}</p><div class="big">0</div><p class="lab up" style="--d:.5s">${d.label}</p><p class="kick up" style="--d:.8s;margin-top:1.1em">${d.from}<br>to ${d.to}</p>`);
-    const n = Object.keys(C.sizes).length; e.append(h('div', 'low', `<div class="strip">${[...Array(28)].map((_, i) => `<i style="${sprite((i % 14) * 5 % n)}"></i>`).join('')}</div>`)); over.append(ribbon(d.ribbon, 63, 1.5)); this.go = () => count(e.querySelector('.big'), d.n); return e;
+  { id: 'days', free: 1, col: ['#fff2c4', '#b57a1e', '#1c0d05'], need: ['couple'], hint: C.days.hint, say: `${C.days.top}. ${C.days.n} ${C.days.unit} ${C.days.label}`, make() {
+    const g = gold(C, U, kit()); this.go = () => count(g.num, C.days.n); return g.e;
   } },
   { id: 'opening', col: ['#fff1cf', '#d98b3a', '#2b1420'], need: C.opening.takes.map(t => t.img), hint: C.opening.hint, say: C.opening.title, make() {
     const e = h('div'); let i = 0; const o = C.opening;
-    const show = () => { const t = o.takes[i]; e.innerHTML = ''; const p = ph(t.img, '50% 40%'); if (t.flip) p.firstChild.animate([{ transform: 'none' }, { transform: 'rotate(180deg)' }], { duration: RM ? 1 : 700, fill: 'both', easing: 'cubic-bezier(.3,1.3,.4,1)' }); e.append(p, h('div', 'shade'), h('div', 'slate', t.slate), h('div', 'scrawl', (i ? '' : `<b>${o.title}</b>`) + t.note), h('div', 'flash')); if (i) e.lastChild.animate([{ opacity: .9 }, { opacity: 0 }], 350); };
-    show(); e.style.cursor = 'pointer'; e.onclick = () => { i = (i + 1) % o.takes.length; sfx.shutter(); show(); live.textContent = o.takes[i].note; }; return e;
+    const show = () => { const t = o.takes[i]; e.innerHTML = ''; const p = ph(t.img, '50% 40%'); if (t.flip) p.firstChild.animate([{ transform: 'none' }, { transform: 'rotate(180deg)' }], { duration: RM ? 1 : 700, fill: 'both', easing: 'cubic-bezier(.3,1.3,.4,1)' }); e.append(p, h('div', 'shade'), h('div', 'slate', t.slate), h('div', 'scrawl' + (t.note ? '' : ' solo'), (i ? '' : `<b>${o.title}</b>`) + t.note), h('div', 'flash')); if (i) e.lastChild.animate([{ opacity: .9 }, { opacity: 0 }], 350); };
+    show(); e.style.cursor = 'pointer'; e.onclick = () => { i = (i + 1) % o.takes.length; sfx.shutter(); show(); live.textContent = o.takes[i].note || o.title; }; return e;
   } },
   { id: 'wall', col: ['#ffc6d6', '#c2264b', '#22051a'], need: ['wall'], hint: C.wall.hint, say: C.wall.label, make() {
     const w = C.wall, names = Object.keys(C.sizes), e = h('div', '', `<div class="wall">${names.map((n, i) => `<button aria-label="Open photo ${i + 1}" data-n="${n}" style="${sprite(i)}"></button>`).join('')}</div><div class="shade"></div><div class="slate" style="pointer-events:none">${w.top}</div><div class="panel"><div class="big">0</div><p class="lab" style="margin:auto">${w.label}</p></div>`);
     e.style.background = '#2a0616'; e.onclick = v => { const b = v.target.closest('[data-n]'); if (b) popPhoto(b.dataset.n); }; over.append(ribbon(w.ribbon, 58, 1.6)); this.go = () => count(e.querySelector('.big'), w.n); return e;
   } },
-  { id: 'food', col: ['#ffd3df', '#ee4b83', '#3d0a2c'], need: ['wall'], say: `${C.food.big}, in ${C.food.n} photos`, make() {
-    const d = C.food, e = F_('#0f7a4b', '#f7ecd6', `<p class="kick up">${d.top}</p><div class="big word up" style="color:#ffd35c">${d.big}</div><div class="big" style="font-size:6.6em;margin-top:.18em">0</div><p class="lab up" style="--d:.6s">${d.label}</p>`); over.append(ribbon(d.ribbon, 73, 1.6, '#ee4b83')); this.go = () => count(e.querySelectorAll('.big')[1], d.n, 1100); return e;
+  { id: 'food', free: 1, col: ['#ffd3df', '#ee4b83', '#3d0a2c'], need: C.food.plates, hint: C.food.hint, say: `${C.food.big}, in ${C.food.n} photos`, make() {
+    const g = food(C, U, kit()); this.go = () => count(g.num, C.food.n, 1100); return g.e;
   } },
   { id: 'plates', col: ['#fff0c2', '#f09a2c', '#4a1206'], need: C.plates.items.map(i => i.img), hint: C.plates.hint, say: C.plates.top, make() {
     const e = F_('#d4442b', '#fff3dc', `<p class="kick" style="margin-top:-.6em">${C.plates.top}</p>`, 'plain'); e.append(stack(C.plates.items, i => h('div', 'in', poly(i.img, i.name, i.note)))); return e;
   } },
   { id: 'tongue', col: ['#c9fff2', '#12a594', '#052b33'], need: ['t1', 't2', 't3', 't4', 't5', 't6', 't7'], hint: C.tongue.hint, say: `${C.tongue.top}: ${C.tongue.award}, 7 times`, make() {
-    const d = C.tongue, e = F_('#f7ecd6', '#3a0d1c', `<p class="kick">${d.top}</p><p style="font:400 2.2em/1 var(--disp);color:#c2264b;margin-top:.15em">${d.award}</p><div class="booth"><img src="${U.t1}" alt="${C.her} with her tongue out"></div><div class="low" style="height:6.4em;gap:1.5em"><span class="big" style="font-size:4.6em;margin:0">1</span><span class="lab" style="max-width:9.5em;text-align:left">${d.label}</span></div><div class="flash"></div>`, 'plain');
+    const d = C.tongue, e = F_('#f7ecd6', '#3a0d1c', `<p class="kick">${d.top}</p><p style="font:400 2.2em/1 var(--disp);color:#c2264b;margin-top:.15em">${d.award}</p><div class="booth"><img src="${U.t1}" alt="${C.her} with her tongue out"></div><div class="low" style="height:6.4em;gap:1.5em"><span class="big" style="font-size:4.6em;margin:0">1</span><span class="lab" style="max-width:9.5em;text-align:left">${d.one}</span></div><div class="flash"></div>`, 'plain');
     let i = 1; const img = e.querySelector('img'), num = e.querySelector('.big'), fl = e.querySelector('.flash'); e.style.cursor = 'pointer';
-    e.onclick = () => { i = i % 7 + 1; img.src = U['t' + i]; num.textContent = i; sfx.shutter(); fl.animate([{ opacity: 1 }, { opacity: 0 }], 300); img.parentNode.animate([{ transform: `rotate(${i % 2 ? -4 : 4}deg) scale(1.06)` }, { transform: `rotate(${i % 2 ? -1.5 : 1.5}deg)` }], { duration: 300, fill: 'both', easing: 'ease-out' }); if (i === 7 && !over.childElementCount) { over.append(ribbon(d.ribbon, 70, .1)); sfx.chime(); } }; return e;
+    e.onclick = () => { i = i % 7 + 1; img.src = U['t' + i]; num.textContent = i; e.querySelector('.lab').textContent = i > 1 ? d.label : d.one; sfx.shutter(); fl.animate([{ opacity: 1 }, { opacity: 0 }], 300); img.parentNode.animate([{ transform: `rotate(${i % 2 ? -4 : 4}deg) scale(1.06)` }, { transform: `rotate(${i % 2 ? -1.5 : 1.5}deg)` }], { duration: 300, fill: 'both', easing: 'ease-out' }); if (i === 7 && !over.childElementCount) { over.append(ribbon(d.ribbon, 70, .1)); sfx.chime(); } }; return e;
   } },
   { id: 'call', col: ['#cfd6e6', '#4a5168', '#0b0c12'], need: ['call', 'p2807'], say: `${C.him}, incoming call`, make() {
     const c = C.call, e = h('div'), f = h('div', 'f call plain', `<h2>${C.him}</h2><p class="st">${c.status}</p><div class="avatar"><img src="${U.p2807}" alt="" style="object-position:62% 40%;transform:scale(1.7);transform-origin:64% 36%"></div><div class="slide"><span class="tx">${c.slide}</span><div class="kn" tabindex="0" role="button" aria-label="Answer the call">${ICON.phone}</div></div>`); f.style.setProperty('--fg', '#fff'); f.style.setProperty('--bg', 'linear-gradient(#3b3b40,#17171a)');
@@ -167,8 +168,8 @@ const script = () => [
     kn.onkeydown = v => { if (v.key === 'Enter' || v.key === ' ') answer(); }; return e;
   } },
   { id: 'action', col: ['#ffe9a8', '#7a3df0', '#12062e'], need: C.action.clips.map(c => c.vid), hint: C.action.hint, say: C.action.top, make() {
-    const a = C.action, e = h('div'), vs = a.clips.map(c => { const v = vid(c.vid); v.style.cssText = 'position:absolute;inset:0;'; return v; }), p = h('div', 'ph'); p.append(...vs); const slow = h('div', 'slow', 'SLOW MOTION'), tabs = h('div', 'tabs', a.clips.map((c, i) => `<button aria-pressed="${!i}">${c.name}</button>`).join(''));
-    const pick = i => { vs.forEach((v, j) => { v.style.visibility = i === j ? '' : 'hidden'; if (i === j) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); tabs.children[j].setAttribute('aria-pressed', i === j); }); }; [...tabs.children].forEach((b, i) => b.onclick = () => { sfx.snap(); pick(i); });
+    const a = C.action, e = h('div'), vs = a.clips.map((c, k) => { const v = vid(c.vid); v.style.cssText = 'position:absolute;inset:0;' + (k ? 'visibility:hidden' : ''); return v; }), p = h('div', 'ph'); p.append(...vs); const slow = h('div', 'slow', 'SLOW MOTION'), tabs = h('div', 'tabs', a.clips.map((c, i) => `<button aria-pressed="${!i}">${c.name}</button>`).join(''));
+    const pick = i => { vs.forEach((v, j) => { v.style.visibility = i === j ? '' : 'hidden'; if (i === j) v.play().catch(() => {}); else { v.pause(); v.currentTime = 0; } tabs.children[j].setAttribute('aria-pressed', i === j); }); }; [...tabs.children].forEach((b, i) => b.onclick = () => { sfx.snap(); pick(i); });
     const rate = r => { vs.forEach(v => v.playbackRate = r); slow.classList.toggle('on', r < 1); }; p.style.touchAction = 'none'; p.onpointerdown = () => rate(.25); p.onpointerup = p.onpointerleave = p.onpointercancel = () => rate(1); p.oncontextmenu = x => x.preventDefault();
     e.append(p, h('div', 'shade'), h('div', 'slate', a.top), slow, tabs); over.append(ribbon(a.ribbon, 74, 1.1, '#7a3df0')); this.go = () => pick(0); return e;
   } },
@@ -178,6 +179,16 @@ const script = () => [
       v = vid(t.vid, { loud: 1 }); const b = h('button', 'playbig', ICON.play); b.setAttribute('aria-label', 'Play'); scr.append(v, b); v.style.objectPosition = '50% 30%';
       const tog = () => { if (v.paused) { duck(true); v.play().catch(() => {}); b.hidden = true; bt[i].classList.add('play'); } else { v.pause(); duck(false); b.hidden = false; bt[i].classList.remove('play'); } }; b.onclick = tog; v.onclick = tog; if (play) tog(); };
     bt.forEach((b, i) => b.onclick = () => pick(i, true)); pick(0, false); life.off.push(() => { v?.pause(); duck(false); }); return e;
+  } },
+  { id: 'stage', col: ['#ffd9a8', '#e0562a', '#1c0a10'], need: ['stage'], hint: C.stage.hint, say: `${C.stage.top}: ${C.stage.name}`, make() {
+    const d = C.stage, e = h('div'), p = h('div', 'ph'), v = vid('stage', { loop: false, loud: 1 }), b = h('button', 'playbig', ICON.play), n = h('div', 'scrawl', `<b>${d.name}</b>${d.note}`); b.setAttribute('aria-label', 'Play'); p.append(v); e.append(p, h('div', 'shade'), h('div', 'slate', d.top), n, b);
+    const tog = () => { if (v.paused) { duck(true); v.play().catch(() => {}); b.hidden = true; hint.textContent = ''; n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'both' }); } else { v.pause(); duck(false); b.hidden = false; } }; b.onclick = tog; v.onclick = tog;
+    v.onended = () => { duck(false); b.hidden = false; n.getAnimations().forEach(a => a.cancel()); if (!over.childElementCount) over.append(ribbon(d.ribbon, 66, .1)); sfx.chime(); }; life.off.push(() => { v.onended = null; v.pause(); duck(false); }); return e;
+  } },
+  { id: 'guitar', free: 1, col: ['#ff8a7a', '#a30d22', '#08060a'], need: ['solo'], hint: C.guitar.hint, say: `${C.guitar.top}: ${C.guitar.mark}, ${C.guitar.sub}`, make() {
+    const d = C.guitar, e = h('div', 'k3', `<div class="tl"><b class="drop"></b><div class="fl3"><div class="ffr">${emblem(C)}</div><div class="fbk"><div class="fv"></div><div class="scrawl">${d.note}</div><svg class="fe" viewBox="0 0 310 500" aria-hidden="true" style="position:absolute"><path style="stroke:#c9ccd4;stroke-width:6" d="M22 2H288A20 20 0 0 0 308 22V356A14 14 0 0 0 308 384V478A20 20 0 0 0 288 498H22A20 20 0 0 0 2 478V384A14 14 0 0 0 2 356V22A20 20 0 0 0 22 2Z"/></svg></div></div></div>`), fl = e.querySelector('.fl3'), v = vid('solo', { loud: 1 }); e.querySelector('.fv').append(v, h('div', 'shade')); e.style.cursor = 'pointer'; let px, py;
+    e.onpointerdown = x => { px = x.clientX; py = x.clientY; }; e.onclick = x => { if (Math.hypot(x.clientX - px, x.clientY - py) > 12) return; const on = fl.classList.toggle('turn'); sfx.whoosh(); if (on) { duck(true); v.currentTime = 0; v.play().catch(() => {}); rays.burst(); live.textContent = d.note; } else { v.pause(); duck(false); } hint.textContent = on ? d.back : d.hint; };
+    tilt(e, e.firstChild, { ...kit(), max: 15 }); life.off.push(() => { v.pause(); duck(false); }); return e;
   } },
   { id: 'places', col: ['#fff6d6', '#2aa5d8', '#062a4a'], need: C.places.items.map(i => i.img), hint: C.places.hint, say: C.places.top, make() {
     const e = F_('#1f6fb2', '#fff', `<p class="kick" style="margin-top:-.6em">${C.places.top}</p>`, 'plain'); e.append(stack(C.places.items, i => h('div', 'in', `<div class="side"><img src="${U[i.img]}" alt="${i.name}"><div class="cap"><b>${i.name}</b></div></div><div class="side back"><div class="stamp">2026</div><div class="pm">WITH<br>LOVE</div><p>${i.note}</p></div>`), p => { sfx.whoosh(); p.classList.toggle('turn'); })); return e;
@@ -206,8 +217,11 @@ const script = () => [
     fr.append(ph(r.img, '50% 30%'), h('div', 'shade'), h('div', 'name', `<b>${r.name}</b><span>${r.label}</span>`)); inn.append(bk, fr); e.append(inn);
     e.onclick = () => { if (e.classList.contains('turn')) return; e.classList.add('turn'); sfx.whoosh(); setTimeout(() => { sfx.chime(); rays.burst(); }, 420); hint.innerHTML = ''; const b = h('button', '', r.save); b.style.cssText = 'text-decoration:underline;text-underline-offset:4px;font-weight:700;min-height:24px'; b.onclick = savePoster; hint.append(b); live.textContent = `${r.name}. ${r.label}`; }; return e;
   } },
+  ...(C.duel && F.yfuse ? [{ id: 'duel', full: 1, clear: 1, music: 'groove', col: ['#c9a6ff', '#5a2bb8', '#0c0620'], need: ['yher', 'yhim', 'ypoly', 'yfuse', C.duel.photo], say: C.duel.open, make: () => duel(C, U, { ...kit(), rise: sfx.rise, next: () => go(cur + 1) }) }] : []),
   { id: 'letter', full: 1, solid: 1, need: ['envelope', 'seal', 'paper', 'hand', 'letter'], music: 'letter', say: 'A letter for you', make() {
-    const e = h('div', 'velvet desk'), L = C.letter, env = h('div', 'env', `<div class="inside"></div><div class="note"></div><div class="front"><img src="${U.envelope}" alt=""></div><div class="flap"><img src="${U.envelope}" alt=""><i></i></div><button class="seal" aria-label="${L.seal}"><img class="l" src="${U.seal}" alt=""><img class="r" src="${U.seal}" alt=""></button>`), bar = h('div', 'lbar', `<p style="font-weight:700">${L.seal}</p>`); e.append(env, bar);
+    const e = h('div', 'velvet desk'), L = C.letter, write = (bar, read) => writeLetter({ root: e, bar, text: C.text, L, U, h, anim, sleep, sfx, live, RM, life, read, finished: () => { opened = true; }, done: () => go(cur + 1) });
+    if (opened) { const bar = h('div', 'lbar'); e.append(bar); this.go = () => write(bar, true); return e; }
+    const env = h('div', 'env', `<div class="inside"></div><div class="note"></div><div class="front"><img src="${U.envelope}" alt=""></div><div class="flap"><img src="${U.envelope}" alt=""><i></i></div><button class="seal" aria-label="${L.seal}"><img class="l" src="${U.seal}" alt=""><img class="r" src="${U.seal}" alt=""></button>`), bar = h('div', 'lbar', `<p style="font-weight:700">${L.seal}</p>`); e.append(env, bar);
     this.go = () => anim(env, [{ transform: 'translateY(-110svh) rotate(-14deg)' }, { transform: 'translateY(0) rotate(-2deg)' }], { duration: 1100, easing: 'cubic-bezier(.2,1.1,.4,1)' });
     const seal = env.querySelector('.seal'), flap = env.querySelector('.flap'), note = env.querySelector('.note');
     seal.onclick = async () => {
@@ -215,15 +229,15 @@ const script = () => [
       seal.querySelector('.l').animate([{ transform: 'none' }, { transform: 'translate(-6%,2%) rotate(-7deg)', offset: .25 }, { transform: 'translate(-90%,420%) rotate(-80deg)', opacity: 1 }], { duration: 1000, easing: 'ease-in', fill: 'both' }); await anim(seal.querySelector('.r'), [{ transform: 'none' }, { transform: 'translate(6%,-2%) rotate(6deg)', offset: .25 }, { transform: 'translate(90%,430%) rotate(95deg)' }], { duration: 1000, easing: 'ease-in' });
       sfx.whoosh(); setTimeout(() => flap.classList.add('open'), 330); await anim(flap, [{ transform: 'perspective(1200px) rotateX(0)' }, { transform: 'perspective(1200px) rotateX(180deg)' }], { duration: 750, easing: 'cubic-bezier(.4,0,.3,1)' });
       await anim(note, [{ transform: 'none' }, { transform: 'translateY(-72%)' }], { duration: 800, easing: 'cubic-bezier(.3,.8,.4,1)' }); anim(env, [{ transform: 'rotate(-2deg)' }, { transform: 'translateY(110svh) rotate(5deg)' }], { duration: 800, easing: 'cubic-bezier(.6,0,.9,.5)' }).then(() => env.remove());
-      writeLetter({ root: e, bar, text: C.text, L, U, h, anim, sleep, sfx, live, RM, life, done: () => go(cur + 1) });
+      write(bar);
     }; return e;
   } },
   { id: 'end', full: 1, solid: 1, need: ['night'], music: 'letter', say: `Happy New Year, ${C.her}. 2027`, make() {
-    const d = C.end, e = h('div', 'end', `<div class="bgd" style="background-image:url(${U.night})"></div><div class="art" style="background-image:url(${U.night})"></div><canvas></canvas><div class="msg"><p>${d.small} ${C.her}</p><h2>${d.year}</h2></div><div class="cred">${d.credits.map((c, i) => `<span style="animation-delay:${3 + i * 3.5}s">${c}</span>`).join('')}</div><div class="lbar"><p>${d.hint}</p><button>${d.again}</button></div>`), cv = e.querySelector('canvas'), x = cv.getContext('2d'); let W, H, P = []; const pal = ['#ffd27a', '#ff6f8f', '#fff3d6', '#8ec5ff', '#ff9d5c', '#e6a8ff'];
+    const d = C.end, e = h('div', 'end', `<div class="bgd" style="background-image:url(${U.night})"></div><div class="art" style="background-image:url(${U.night})"></div><canvas></canvas><div class="msg"><p>${d.small} ${C.her}</p><h2>${d.year}</h2></div><div class="cred">${d.credits.map((c, i) => `<span style="animation-delay:${3 + i * 3.5}s">${c}</span>`).join('')}</div><div class="lbar"><p>${d.hint}</p><button>${d.letter}</button><button>${d.again}</button></div>`), cv = e.querySelector('canvas'), x = cv.getContext('2d'); let W, H, P = []; const pal = ['#ffd27a', '#ff6f8f', '#fff3d6', '#8ec5ff', '#ff9d5c', '#e6a8ff'];
     const size = () => { const k = Math.min(2, devicePixelRatio); W = innerWidth; H = innerHeight; cv.width = W * k; cv.height = H * k; x.setTransform(k, 0, 0, k, 0, 0); }; size(); addEventListener('resize', size); life.off.push(() => removeEventListener('resize', size));
     const boom = (px, py, heart) => { sfx.boom(); const c = pal[Math.random() * pal.length | 0], n = heart ? 64 : 80, s = Math.min(W, H) / 400 + .6; for (let i = 0; i < n; i++) { let vx, vy; if (heart) { const t = i / n * 6.283; vx = 16 * Math.sin(t) ** 3 / 7 * s; vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 7 * s; } else { const a = Math.random() * 6.283, v = (1.2 + Math.random() * 1.6) * s; vx = Math.cos(a) * v; vy = Math.sin(a) * v; } P.push({ x: px, y: py, vx, vy, l: 1, d: .008 + Math.random() * .006, c: heart ? '#ff6f8f' : Math.random() < .2 ? '#fff' : c }); } };
     const rocket = (tx, ty, heart) => P.push({ r: 1, x: tx + (Math.random() - .5) * 60, y: H * .68, tx, ty, heart, l: 1 }); let k = 0; const auto = () => rocket(W * (.18 + Math.random() * .64), H * (.12 + Math.random() * .34), ++k % 4 === 0);
-    e.addEventListener('pointerdown', v => { if (!v.target.closest('button')) rocket(v.clientX, Math.min(v.clientY, H * .58), Math.random() < .35); }); e.querySelector('button').onclick = () => go(1);
+    e.addEventListener('pointerdown', v => { if (!v.target.closest('button')) rocket(v.clientX, Math.min(v.clientY, H * .58), Math.random() < .35); }); const [again, over_] = e.querySelectorAll('button'); again.onclick = () => go(cur - 1); over_.onclick = () => { opened = false; go(1); };
     this.go = () => { auto(); after(500, auto); every(RM ? 4000 : 1500, auto); };
     let lt = 0; loop(t => { const f = Math.min(3, (t - lt) / 16.7 || 1); lt = t; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; const N = []; for (const p of P) { if (p.r) { const dx = p.tx - p.x, dy = p.ty - p.y; p.x += dx * .05 * f; p.y += dy * .05 * f; x.globalAlpha = .9; x.fillStyle = '#ffe2a6'; x.fillRect(p.x - 1, p.y, 2, 12); if (Math.abs(dy) < 14) boom(p.x, p.y, p.heart); else N.push(p); } else { const ox = p.x, oy = p.y; p.vx *= .984 ** f; p.vy = p.vy * .984 ** f + .017 * f; p.x += p.vx * f; p.y += p.vy * f; p.l -= p.d * f; if (p.l > 0) { x.globalAlpha = p.l; x.strokeStyle = p.c; x.lineWidth = 2.2; x.lineCap = 'round'; x.beginPath(); x.moveTo(ox - p.vx * 2.4, oy - p.vy * 2.4); x.lineTo(p.x, p.y); x.stroke(); N.push(p); } } } P = N; }); return e;
   } }
@@ -232,15 +246,15 @@ const script = () => [
 async function savePoster() {
   const r = C.role, c = h('canvas'), W = c.width = 1080, H = c.height = 1742, x = c.getContext('2d'), im = new Image(); im.src = U[r.img]; await im.decode(); const k = Math.max(W / im.width, H / im.height); x.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) * .3, im.width * k, im.height * k);
   let g = x.createLinearGradient(0, H * .5, 0, H); g.addColorStop(0, '#2a061600'); g.addColorStop(1, '#2a0616f2'); x.fillStyle = g; x.fillRect(0, 0, W, H); g = x.createLinearGradient(0, 0, 0, H * .25); g.addColorStop(0, '#2a0616cc'); g.addColorStop(1, '#2a061600'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.strokeStyle = '#e2b566'; x.lineWidth = 8; x.strokeRect(36, 36, W - 72, H - 72);
-  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '700 44px "Courier Prime",monospace'; x.fillText(`${C.her} in 2026, the director’s cut`, W / 2, 130); x.font = '400 138px Shrikhand,serif'; const w = r.name.split(' '); x.fillText(w.slice(0, -1).join(' '), W / 2, H - 390); x.fillText(w.at(-1), W / 2, H - 240); x.font = '700 42px "Courier Prime",monospace'; x.fillText(r.label, W / 2, H - 130);
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '600 46px "Bricolage Grotesque",sans-serif'; x.fillText(`${C.her} in 2026, the director’s cut`, W / 2, 130); x.font = '400 138px Shrikhand,serif'; const w = r.name.split(' '); x.fillText(w.slice(0, -1).join(' '), W / 2, H - 390); x.fillText(w.at(-1), W / 2, H - 240); x.font = '600 44px "Bricolage Grotesque",sans-serif'; x.fillText(r.label, W / 2, H - 130);
   const blob = await new Promise(z => c.toBlob(z, 'image/jpeg', .92)), f = new File([blob], 'the-leading-lady-2026.jpg', { type: 'image/jpeg' });
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {}); const a = h('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click();
 }
 
 /* ---------- moving between scenes ---------- */
 let cur = -1, busy = false; const dots = $('#dots');
-function mount(s) { life = { off: [] }; over.innerHTML = ''; hint.textContent = s.hint || ''; const e = s.make(); if (s.full) { full.innerHTML = ''; full.append(e); } else { face.innerHTML = ''; face.append(e); } }
-function chrome(i) { const s = S[i], n = !s.full || s.nav; nav.classList.toggle('off', !n); prev.hidden = i <= 1; next.textContent = s.nextLabel || 'Next'; [...dots.children].forEach((d, k) => d.classList.toggle('on', k < i)); dots.style.visibility = i && i < S.length - 1 ? '' : 'hidden'; snd.style.visibility = i ? '' : 'hidden'; live.textContent = s.say; }
+function mount(s) { life = { off: [] }; over.innerHTML = ''; hint.textContent = s.hint || ''; const e = s.make(); card.classList.toggle('free', !!s.free); if (s.free) { face.innerHTML = ''; over.append(e); } else if (s.full) { full.innerHTML = ''; full.append(e); } else { face.innerHTML = ''; face.append(e); } }
+function chrome(i) { const s = S[i], n = !s.full || s.nav; nav.classList.toggle('off', !n); prev.hidden = i <= 1; bk.hidden = n || i <= 1; next.textContent = s.nextLabel || 'Next'; [...dots.children].forEach((d, k) => d.classList.toggle('on', k < i)); dots.style.visibility = i && i < S.length - 1 ? '' : 'hidden'; snd.style.visibility = i ? '' : 'hidden'; live.textContent = s.say; }
 async function go(i) {
   if (busy || i < 0 || i >= S.length || i === cur) return; busy = true; const s = S[i], o = S[cur], dir = i > cur ? 1 : -1; pop.hidden = true;
   const slow = setTimeout(() => { next.classList.add('wait'); next.textContent = 'Loading…'; }, 250);
@@ -255,9 +269,9 @@ async function go(i) {
   }
   s.go?.(); busy = false; for (const n of [i + 1, i + 2]) if (S[n]) await loadAll(S[n].need).catch(() => {});
 }
-next.onclick = () => go(cur + 1); prev.onclick = () => go(cur - 1);
-addEventListener('keydown', e => { if (!pop.hidden) { if (e.key === 'Escape') pop.hidden = true; return; } if (nav.classList.contains('off')) return; if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft' && cur > 1) go(cur - 1); });
-addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || RM || cur < 1 || S[cur].full) return; card.style.transform = `rotateY(${(e.clientX / innerWidth - .5) * 16}deg) rotateX(${(.5 - e.clientY / innerHeight) * 12}deg)`; });
+next.onclick = () => go(cur + 1); prev.onclick = bk.onclick = () => go(cur - 1);
+addEventListener('keydown', e => { if (!pop.hidden) { if (e.key === 'Escape') pop.hidden = true; return; } if (e.key === 'ArrowLeft' && !bk.hidden) return go(cur - 1); if (nav.classList.contains('off')) return; if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft' && cur > 1) go(cur - 1); });
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || RM || cur < 1 || S[cur].full || S[cur].free) return; card.style.transform = `rotateY(${(e.clientX / innerWidth - .5) * 16}deg) rotateX(${(.5 - e.clientY / innerHeight) * 12}deg)`; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) for (const k in tune) tune[k].pause(); else if (!ducked && want) music(want); });
 
 (async () => {
@@ -265,6 +279,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) for (
   const lock = m => { const l = h('div', 'lock velvet', `<h1>This one’s private</h1><p>${m}</p>`); document.body.append(l); nav.classList.add('off'); };
   nav.classList.add('off'); if (!k) return lock('Open it with the full link you were sent.');
   try { KEY = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']); const d = JSON.parse(new TextDecoder().decode(await bin('index.bin'))); F = d.files; C = d.content; } catch (e) { console.error(e); return lock(/HTTP|fetch|network/i.test(e.message) ? 'The connection dropped. Refresh to try again.' : 'That link looks incomplete. Copy the whole thing and try again.'); }
-  try { localStorage.k27 = k; } catch { } document.title = 'For ' + C.her; S = script(); dots.innerHTML = S.slice(1).map(() => '<i></i>').join(''); document.fonts.load('600 24px Caveat'); go(0);
+  try { localStorage.k27 = k; } catch { } document.title = 'For ' + C.her; S = script(); dots.innerHTML = S.slice(1).map(() => '<i></i>').join(''); for (const f of ['600 24px Caveat', '88px "New Rocker"', '700 20px "Spectral SC"', '500 14px Spectral']) document.fonts.load(f).catch(() => {}); go(0);
 })();
 if (location.hostname === 'localhost') window.__go = i => { unlock(); return go(i); };
